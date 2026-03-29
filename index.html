@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="年度规划">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>学生年度规划追踪</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  background: #0f1117; color: #e2e8f0;
+  -webkit-tap-highlight-color: transparent;
+}
+.container { max-width: 760px; margin: 0 auto; padding: 24px 16px 100px; }
+.header h1 {
+  font-size: 26px; font-weight: 900;
+  background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.header .subtitle { font-size: 13px; color: #64748b; margin-top: 4px; }
+.total-progress {
+  background: #1e293b; border: 1px solid #334155;
+  border-radius: 14px; padding: 18px 22px; margin: 16px 0 20px;
+}
+.total-progress .row { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.total-progress .label { font-size: 14px; font-weight: 600; color: #94a3b8; }
+.total-progress .num { font-size: 13px; color: #64748b; }
+.bar-bg { height: 8px; border-radius: 4px; background: #0f1117; overflow: hidden; }
+.bar-fill-total { height: 100%; border-radius: 4px; background: linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899); transition: width .4s; }
+.month-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 0 12px;
+  scrollbar-width: none;
+}
+.month-tabs::-webkit-scrollbar { display: none; }
+.month-tab {
+  flex: 0 0 auto; padding: 8px 14px; border-radius: 10px;
+  border: 2px solid #1e293b; background: #151821;
+  font-size: 12px; font-weight: 500; color: #64748b;
+  cursor: pointer; white-space: nowrap; transition: all .2s;
+}
+.month-tab.active { font-weight: 700; }
+.phase-chip {
+  display: inline-block; font-size: 10px; font-weight: 700;
+  padding: 2px 8px; border-radius: 6px; margin-left: 6px; color: #fff;
+}
+.card {
+  background: #151821; border: 1px solid #1e293b;
+  border-radius: 16px; padding: 24px; margin-bottom: 16px;
+}
+.month-header { margin-bottom: 20px; padding-left: 14px; }
+.month-header h2 { font-size: 20px; font-weight: 700; color: #f1f5f9; }
+.month-header .focus { font-size: 13px; color: #94a3b8; margin-top: 6px; }
+.month-progress { margin-bottom: 20px; }
+.month-progress .row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.month-progress .label { font-size: 13px; font-weight: 600; color: #94a3b8; }
+.month-progress .num { font-size: 12px; color: #64748b; }
+.bar-bg-m { height: 6px; border-radius: 3px; background: #0f1117; overflow: hidden; }
+.bar-fill-m { height: 100%; border-radius: 3px; transition: width .3s; }
+.week-section { margin-bottom: 18px; }
+.week-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #1e293b;
+}
+.week-dot { width: 8px; height: 8px; border-radius: 50%; }
+.week-label { font-size: 13px; font-weight: 700; color: #cbd5e1; }
+.week-focus { font-size: 11px; color: #64748b; margin-left: auto; }
+.task-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  background: #1a1f2e; cursor: pointer; margin-bottom: 4px;
+  transition: all .15s; user-select: none; border: 1px solid transparent;
+}
+.task-row:active { transform: scale(0.99); }
+.task-row.done { background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.15); }
+.task-check { font-size: 18px; line-height: 1; flex-shrink: 0; }
+.task-content { flex: 1; min-width: 0; }
+.task-text { font-size: 13px; color: #cbd5e1; line-height: 1.4; }
+.task-row.done .task-text { color: #10b981; text-decoration: line-through; opacity: 0.8; }
+.task-note { font-size: 11px; color: #64748b; font-style: italic; margin-top: 3px; }
+.tag-inline {
+  display: inline-block; font-size: 10px; font-weight: 600;
+  padding: 1px 7px; border-radius: 4px; margin-left: 6px; color: #fff; opacity: 0.85;
+}
+.note-btn { background: none; border: none; font-size: 14px; color: #334155; cursor: pointer; padding: 0 4px; }
+.note-editor { display: flex; gap: 6px; padding: 4px 10px 4px 40px; margin-bottom: 4px; }
+.note-input {
+  flex: 1; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 13px; outline: none;
+}
+.note-save { padding: 8px 14px; border-radius: 8px; border: none; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+.edit-section { margin-top: 20px; padding-top: 16px; border-top: 1px solid #1e293b; }
+.add-task-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.add-input { flex: 1; min-width: 120px; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 13px; outline: none; }
+.add-btn { padding: 8px 14px; border-radius: 8px; border: none; background: #3b82f6; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.del-btn { background: none; border: none; font-size: 14px; color: #334155; cursor: pointer; padding: 0 4px; }
+.del-btn:active { color: #ef4444; }
+.mode-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: #64748b; cursor: pointer;
+  background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 6px 12px;
+}
+.week-select { padding: 4px 8px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 12px; }
+.footer { text-align: center; padding: 20px 0; }
+.reset-btn { background: none; border: none; color: #334155; font-size: 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+<script>
+const M=[
+{id:"2026-03",title:"3月",full:"2026年3月",phase:"P1",pc:"#3b82f6",focus:"学期启动 · 制定目标",weeks:[
+{l:"第1周",f:"目标制定",tasks:[
+{id:"m3w1-1",text:"梳理本学期课程安排",tag:"课程"},
+{id:"m3w1-2",text:"制定学期科研目标与里程碑",tag:"科研"},
+{id:"m3w1-3",text:"建立个人知识管理系统（笔记/文献）",tag:"学习"},
+]},{l:"第2周",f:"文献调研",tasks:[
+{id:"m3w2-1",text:"文献精读 5 篇（领域核心论文）",tag:"科研"},
+{id:"m3w2-2",text:"整理相关工作综述笔记",tag:"科研"},
+]},{l:"第3周",f:"技能储备",tasks:[
+{id:"m3w3-1",text:"学习/复习核心工具（编程语言/框架）",tag:"技能"},
+{id:"m3w3-2",text:"搭建实验环境与代码仓库",tag:"科研"},
+]},{l:"第4周",f:"月度回顾",tasks:[
+{id:"m3w4-1",text:"课程作业按时提交",tag:"课程"},
+{id:"m3w4-2",text:"月度复盘 & 下月计划调整",tag:"学习"},
+]}]},
+
+{id:"2026-04",title:"4月",full:"2026年4月",phase:"P1",pc:"#3b82f6",focus:"科研推进 · 课程深入",weeks:[
+{l:"第1周",f:"实验启动",tasks:[
+{id:"m4w1-1",text:"确定研究方法 & 实验方案",tag:"科研"},
+{id:"m4w1-2",text:"实现 baseline 代码",tag:"科研"},
+]},{l:"第2周",f:"课程攻坚",tasks:[
+{id:"m4w2-1",text:"课程重点章节深度学习",tag:"课程"},
+{id:"m4w2-2",text:"期中考试/报告准备",tag:"课程"},
+]},{l:"第3周",f:"实验迭代",tasks:[
+{id:"m4w3-1",text:"第一轮实验结果分析",tag:"科研"},
+{id:"m4w3-2",text:"与导师讨论 & 调整方向",tag:"科研"},
+]},{l:"第4周",f:"总结",tasks:[
+{id:"m4w4-1",text:"整理实验记录与数据",tag:"科研"},
+{id:"m4w4-2",text:"月度复盘 & 下月计划",tag:"学习"},
+]}]},
+
+{id:"2026-05",title:"5月",full:"2026年5月",phase:"P2",pc:"#10b981",focus:"论文写作 · 技能提升",weeks:[
+{l:"第1周",f:"论文框架",tasks:[
+{id:"m5w1-1",text:"论文大纲 & LaTeX 框架搭建",tag:"论文"},
+{id:"m5w1-2",text:"撰写 Introduction 初稿",tag:"论文"},
+]},{l:"第2周",f:"方法描述",tasks:[
+{id:"m5w2-1",text:"撰写 Method 章节",tag:"论文"},
+{id:"m5w2-2",text:"补充实验 & 消融实验",tag:"科研"},
+]},{l:"第3周",f:"技能拓展",tasks:[
+{id:"m5w3-1",text:"学习新技能/工具（根据方向选择）",tag:"技能"},
+{id:"m5w3-2",text:"开始刷题（算法/数据结构）",tag:"刷题"},
+]},{l:"第4周",f:"期末准备",tasks:[
+{id:"m5w4-1",text:"期末考试复习启动",tag:"课程"},
+{id:"m5w4-2",text:"月度复盘",tag:"学习"},
+]}]},
+
+{id:"2026-06",title:"6月",full:"2026年6月",phase:"P2",pc:"#10b981",focus:"期末收尾 · 论文冲刺",weeks:[
+{l:"第1周",f:"期末",tasks:[
+{id:"m6w1-1",text:"期末考试",tag:"课程"},
+{id:"m6w1-2",text:"课程报告/大作业提交",tag:"课程"},
+]},{l:"第2周",f:"论文实验",tasks:[
+{id:"m6w2-1",text:"补齐所有实验数据",tag:"科研"},
+{id:"m6w2-2",text:"撰写 Experiment 章节",tag:"论文"},
+]},{l:"第3周",f:"论文完善",tasks:[
+{id:"m6w3-1",text:"图表制作与排版",tag:"论文"},
+{id:"m6w3-2",text:"撰写 Abstract & Conclusion",tag:"论文"},
+]},{l:"第4周",f:"投稿准备",tasks:[
+{id:"m6w4-1",text:"论文终稿校对",tag:"论文"},
+{id:"m6w4-2",text:"选定目标期刊/会议 & 投稿",tag:"论文"},
+]}]},
+
+{id:"2026-07",title:"7月",full:"2026年7月",phase:"P2",pc:"#10b981",focus:"暑期科研 · 深度学习",weeks:[
+{l:"第1周",f:"项目启动",tasks:[
+{id:"m7w1-1",text:"暑期科研/实习计划制定",tag:"科研"},
+{id:"m7w1-2",text:"新方向文献调研",tag:"科研"},
+]},{l:"第2周",f:"编程实战",tasks:[
+{id:"m7w2-1",text:"项目核心功能开发",tag:"技能"},
+{id:"m7w2-2",text:"刷题：动态规划专题",tag:"刷题"},
+]},{l:"第3周",f:"深入研究",tasks:[
+{id:"m7w3-1",text:"研究方法深入探索",tag:"科研"},
+]},{l:"第4周",f:"阶段总结",tasks:[
+{id:"m7w4-1",text:"暑期中期总结与调整",tag:"学习"},
+{id:"m7w4-2",text:"GitHub 项目整理",tag:"技能"},
+]}]},
+
+{id:"2026-08",title:"8月",full:"2026年8月",phase:"P3",pc:"#f59e0b",focus:"项目深入 · 简历准备",weeks:[
+{l:"第1周",f:"项目推进",tasks:[
+{id:"m8w1-1",text:"核心算法/模块优化",tag:"科研"},
+]},{l:"第2周",f:"实验验证",tasks:[
+{id:"m8w2-1",text:"大规模实验验证",tag:"科研"},
+{id:"m8w2-2",text:"性能调优与 benchmark",tag:"科研"},
+]},{l:"第3周",f:"简历启动",tasks:[
+{id:"m8w3-1",text:"简历初版撰写",tag:"求职"},
+{id:"m8w3-2",text:"整理项目经历与成果",tag:"求职"},
+]},{l:"第4周",f:"暑期收尾",tasks:[
+{id:"m8w4-1",text:"暑期项目总结报告",tag:"科研"},
+{id:"m8w4-2",text:"刷题：图论/回溯专题",tag:"刷题"},
+]}]},
+
+{id:"2026-09",title:"9月",full:"2026年9月",phase:"P3",pc:"#f59e0b",focus:"新学期 · 第二篇论文",weeks:[
+{l:"第1周",f:"开学",tasks:[
+{id:"m9w1-1",text:"新学期课程安排确认",tag:"课程"},
+{id:"m9w1-2",text:"第二篇论文 idea brainstorm",tag:"论文"},
+]},{l:"第2周",f:"研究方案",tasks:[
+{id:"m9w2-1",text:"论文2实验方案设计",tag:"论文"},
+]},{l:"第3周",f:"代码开发",tasks:[
+{id:"m9w3-1",text:"论文2核心算法实现",tag:"论文"},
+{id:"m9w3-2",text:"baseline 复现与对比",tag:"科研"},
+]},{l:"第4周",f:"刷题",tasks:[
+{id:"m9w4-1",text:"刷题进度检查 & 查漏补缺",tag:"刷题"},
+]}]},
+
+{id:"2026-10",title:"10月",full:"2026年10月",phase:"P3",pc:"#f59e0b",focus:"论文2实验 · 毕业论文启动",weeks:[
+{l:"第1周",f:"实验",tasks:[
+{id:"m10w1-1",text:"论文2核心实验完成",tag:"论文"},
+]},{l:"第2周",f:"消融实验",tasks:[
+{id:"m10w2-1",text:"消融实验 & 可视化",tag:"论文"},
+]},{l:"第3周",f:"毕业论文",tasks:[
+{id:"m10w3-1",text:"毕业论文/大论文框架搭建",tag:"毕业"},
+{id:"m10w3-2",text:"文献综述章节撰写",tag:"毕业"},
+]},{l:"第4周",f:"复盘",tasks:[
+{id:"m10w4-1",text:"月度复盘 & 求职时间线确认",tag:"学习"},
+]}]},
+
+{id:"2026-11",title:"11月",full:"2026年11月",phase:"P4",pc:"#8b5cf6",focus:"论文2投稿 · 毕业论文推进",weeks:[
+{l:"第1周",f:"论文撰写",tasks:[
+{id:"m11w1-1",text:"论文2 Method & Experiment 撰写",tag:"论文"},
+]},{l:"第2周",f:"论文终稿",tasks:[
+{id:"m11w2-1",text:"论文2终稿校对 & 投稿",tag:"论文"},
+]},{l:"第3周",f:"毕业论文",tasks:[
+{id:"m11w3-1",text:"毕业论文核心章节初稿",tag:"毕业"},
+{id:"m11w3-2",text:"图表与数据整理",tag:"毕业"},
+]},{l:"第4周",f:"求职准备",tasks:[
+{id:"m11w4-1",text:"简历定稿",tag:"求职"},
+{id:"m11w4-2",text:"面试常见问题准备",tag:"求职"},
+]}]},
+
+{id:"2026-12",title:"12月",full:"2026年12月",phase:"P4",pc:"#8b5cf6",focus:"答辩准备 · 求职启动",weeks:[
+{l:"第1周",f:"毕业论文",tasks:[
+{id:"m12w1-1",text:"毕业论文初稿提交给导师",tag:"毕业"},
+]},{l:"第2周",f:"答辩准备",tasks:[
+{id:"m12w2-1",text:"答辩 PPT 制作",tag:"毕业"},
+{id:"m12w2-2",text:"答辩演练（至少 3 次）",tag:"毕业"},
+]},{l:"第3周",f:"求职",tasks:[
+{id:"m12w3-1",text:"目标公司/岗位清单整理",tag:"求职"},
+{id:"m12w3-2",text:"投递第一批简历",tag:"求职"},
+]},{l:"第4周",f:"年终总结",tasks:[
+{id:"m12w4-1",text:"全年学习与科研总结",tag:"学习"},
+{id:"m12w4-2",text:"下一年规划草案",tag:"学习"},
+]}]},
+
+{id:"2027-01",title:"1月",full:"2027年1月",phase:"P5",pc:"#ef4444",focus:"毕业论文修改 · 面试冲刺",weeks:[
+{l:"第1周",f:"论文修改",tasks:[
+{id:"m1w1-1",text:"导师反馈修改（第一轮）",tag:"毕业"},
+]},{l:"第2周",f:"面试",tasks:[
+{id:"m1w2-1",text:"面试模拟练习",tag:"求职"},
+{id:"m1w2-2",text:"技术面试知识点复习",tag:"求职"},
+]},{l:"第3周",f:"投递",tasks:[
+{id:"m1w3-1",text:"第二批简历投递",tag:"求职"},
+]},{l:"第4周",f:"论文终稿",tasks:[
+{id:"m1w4-1",text:"毕业论文终稿修改",tag:"毕业"},
+]}]},
+
+{id:"2027-02",title:"2月",full:"2027年2月",phase:"P5",pc:"#ef4444",focus:"求职冲刺 · 毕业收尾",weeks:[
+{l:"第1周",f:"面试",tasks:[
+{id:"m2w1-1",text:"重点公司面试",tag:"求职"},
+]},{l:"第2周",f:"offer",tasks:[
+{id:"m2w2-1",text:"offer 对比与决策",tag:"求职"},
+]},{l:"第3周",f:"毕业",tasks:[
+{id:"m2w3-1",text:"毕业论文最终提交",tag:"毕业"},
+{id:"m2w3-2",text:"毕业答辩完成",tag:"毕业"},
+]},{l:"第4周",f:"过渡",tasks:[
+{id:"m2w4-1",text:"入职准备 & 知识交接",tag:"求职"},
+]}]},
+
+{id:"2027-03",title:"3月",full:"2027年3月",phase:"P5",pc:"#ef4444",focus:"新起点",weeks:[
+{l:"第1周",f:"交接",tasks:[
+{id:"m3fw1-1",text:"实验室工作交接",tag:"毕业"},
+]},{l:"第2周",f:"准备",tasks:[
+{id:"m3fw2-1",text:"新岗位/新阶段知识储备",tag:"学习"},
+]},{l:"第3周",f:"Demo",tasks:[
+{id:"m3fw3-1",text:"个人项目/作品集最终整理",tag:"技能"},
+]},{l:"第4周",f:"启程",tasks:[
+{id:"m3fw4-1",text:"全年总结 & 下一阶段规划",tag:"学习"},
+]}]},
+];
+
+const TC={"课程":"#3b82f6","科研":"#6366f1","论文":"#8b5cf6","学习":"#10b981","技能":"#14b8a6","刷题":"#f59e0b","毕业":"#f97316","求职":"#ef4444","自定义":"#64748b"};
+let am="2026-03",comp={},notes={},en=null,em=false,ct={},del={};
+
+function ld(){try{const d=JSON.parse(localStorage.getItem('roadmap-pub-v1')||'{}');comp=d.c||{};notes=d.n||{};ct=d.ct||{};del=d.del||{};}catch(e){}}
+function sv(){localStorage.setItem('roadmap-pub-v1',JSON.stringify({c:comp,n:notes,ct:ct,del:del}));}
+
+function gm(id){const m=M.find(x=>x.id===id);const ex=ct[id]||[];const ws=m.weeks.map(w=>({...w,tasks:w.tasks.filter(t=>!del[t.id])}));ex.forEach(t=>{const i=t.wi!==undefined?t.wi:ws.length-1;if(ws[i])ws[i].tasks.push(t);});return{...m,weeks:ws};}
+
+function at(){let a=[];M.forEach(m=>{m.weeks.forEach(w=>{a=a.concat(w.tasks.filter(t=>!del[t.id]));});a=a.concat(ct[m.id]||[]);});return a;}
+
+function mt(id){const m=gm(id);let a=[];m.weeks.forEach(w=>{a=a.concat(w.tasks);});return a;}
+
+function render(){
+const mo=gm(am),all=at(),td=all.filter(t=>comp[t.id]).length,ta=all.length,tp=ta?Math.round(td/ta*100):0;
+const mts=mt(am),md=mts.filter(t=>comp[t.id]).length,ma=mts.length,mp=ma?Math.round(md/ma*100):0;
+let h=`<div class="header"><h1>📋 学生年度规划追踪</h1><p class="subtitle">2026/3 – 2027/3 · 点击任务打勾 · 可自由添加/删除任务</p></div>
+<div class="total-progress"><div class="row"><span class="label">总进度</span><span class="num">${td}/${ta} (${tp}%)</span></div>
+<div class="bar-bg"><div class="bar-fill-total" style="width:${tp}%"></div></div></div>
+<div class="month-tabs">${M.map(m=>{const t=mt(m.id),d=t.filter(x=>comp[x.id]).length,a=m.id===am;
+return`<button class="month-tab${a?' active':''}" style="${a?`border-color:${m.pc};color:${m.pc};background:${m.pc}15`:''}" onclick="sm('${m.id}')">${m.title} ${d===t.length&&t.length>0?'✅':`${d}/${t.length}`}</button>`;}).join('')}</div>
+<div class="card"><div class="month-header" style="border-left:4px solid ${mo.pc}">
+<h2>${mo.full}<span class="phase-chip" style="background:${mo.pc}">${mo.phase}</span></h2>
+<p class="focus">${mo.focus}</p></div>
+<div class="month-progress"><div class="row"><span class="label">本月进度</span><span class="num">${md}/${ma} (${mp}%)</span></div>
+<div class="bar-bg-m"><div class="bar-fill-m" style="width:${mp}%;background:${mo.pc}"></div></div></div>`;
+
+mo.weeks.forEach((w,wi)=>{const wd=w.tasks.filter(t=>comp[t.id]).length;
+h+=`<div class="week-section"><div class="week-header"><span class="week-dot" style="background:${mo.pc}"></span>
+<span class="week-label">${w.l}</span><span class="week-focus">${w.f} · ${wd}/${w.tasks.length}</span></div>`;
+w.tasks.forEach(t=>{
+h+=`<div class="task-row${comp[t.id]?' done':''}" onclick="tg('${t.id}')">
+<span class="task-check">${comp[t.id]?'✅':'⬜'}</span>
+<div class="task-content"><span class="task-text">${t.text}<span class="tag-inline" style="background:${TC[t.tag]||'#64748b'}">${t.tag}</span></span>
+${notes[t.id]&&en!==t.id?`<p class="task-note">📝 ${esc(notes[t.id])}</p>`:''}</div>
+<button class="note-btn" onclick="event.stopPropagation();on('${t.id}')">📝</button>
+${em?`<button class="del-btn" onclick="event.stopPropagation();dt('${t.id}','${am}')">✕</button>`:''}
+</div>`;
+if(en===t.id)h+=`<div class="note-editor"><input class="note-input" id="ni" value="${esc(notes[t.id]||'')}" placeholder="添加备注..." onkeydown="if(event.key==='Enter')sn('${t.id}')">
+<button class="note-save" style="background:${mo.pc}" onclick="sn('${t.id}')">保存</button></div>`;
+});h+=`</div>`;});
+
+h+=`<div class="edit-section"><button class="mode-toggle" onclick="te()">${em?'🔒 完成编辑':'✏️ 编辑模式'}</button>`;
+if(em)h+=`<div class="add-task-row" style="margin-top:10px"><input class="add-input" id="nt" placeholder="新任务...">
+<input class="add-input" id="ntg" placeholder="标签" style="max-width:70px">
+<select class="week-select" id="nw">${mo.weeks.map((w,i)=>`<option value="${i}">${w.l}</option>`).join('')}</select>
+<button class="add-btn" onclick="addT('${am}')">添加</button></div>`;
+h+=`</div></div><div class="footer"><button class="reset-btn" onclick="ra()">重置所有进度</button></div>`;
+document.getElementById('app').innerHTML=h;
+if(en){const i=document.getElementById('ni');if(i)i.focus();}}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function sm(id){am=id;en=null;render();}
+function tg(id){comp[id]=!comp[id];sv();render();}
+function on(id){en=en===id?null:id;render();}
+function sn(id){const i=document.getElementById('ni');notes[id]=i?i.value:'';en=null;sv();render();}
+function te(){em=!em;render();}
+function addT(mid){const t=document.getElementById('nt').value.trim(),tg=document.getElementById('ntg').value.trim()||'自定义',wi=parseInt(document.getElementById('nw').value);
+if(!t)return;if(!ct[mid])ct[mid]=[];ct[mid].push({id:'c-'+mid+'-'+Date.now(),text:t,tag:tg,wi});sv();render();}
+function dt(id,mid){if(id.startsWith('c-')){if(ct[mid])ct[mid]=ct[mid].filter(t=>t.id!==id);}else{del[id]=true;}delete comp[id];delete notes[id];sv();render();}
+function ra(){if(confirm('确定清除所有进度？')){comp={};notes={};ct={};del={};localStorage.removeItem('roadmap-pub-v1');render();}}
+
+ld();render();
+
+// —— PWA ——
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').then(()=>console.log('SW registered'));
+}
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  const b=document.createElement('div');
+  b.id='install-banner';
+  b.innerHTML='<span>📲 添加到主屏幕，离线可用</span><button id="install-btn">安装</button><button id="dismiss-btn">×</button>';
+  b.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#1e293b;border-top:1px solid #334155;padding:14px 20px;display:flex;align-items:center;gap:12px;z-index:999;font-size:14px;color:#e2e8f0;';
+  const s1='padding:8px 18px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;';
+  document.body.appendChild(b);
+  document.getElementById('install-btn').style.cssText=s1+'background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;margin-left:auto;';
+  document.getElementById('dismiss-btn').style.cssText=s1+'background:none;color:#64748b;font-size:18px;';
+  document.getElementById('install-btn').onclick=()=>{deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;b.remove();});};
+  document.getElementById('dismiss-btn').onclick=()=>b.remove();
+});
+</script>
+</body>
+</html>
